@@ -1,3 +1,5 @@
+![Mag Check Reloaded – progressive count at 6/20](docs/images/header.png)
+
 # Mag Check Reloaded for Incursion Red River
 
 Hold your in-game reload key (default **R**) to check the magazine. The original HUD gives you an immediate estimate. Keep holding to see the exact count. No extra key is needed.
