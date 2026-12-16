@@ -1,0 +1,29 @@
+# Nexus Mods listing
+
+- **Name** — Mag Check AmmoCount
+- **Version** — 1.1
+- **Category** — User Interface
+- **Header** — `images/nexus-header.png`
+- **Thumbnail** — `images/nexus-thumbnail.png`
+
+## Short description
+
+Hold the reload key to see the exact round count during the original mag check. The grey fill shows the usual estimate right away. Updated for IRR 1.4.1.0.
+
+## Full description
+
+I've tweaked the mag check to work the way I'd like it to in the game. Hold the reload key (R by default) and you'll see the usual grey estimate right away. The white fill shows the counting progress, and the number turns white when the count is exact. It all happens in the time the original check takes.
+
+I renamed **Mag Check Reloaded** to **Mag Check AmmoCount** so it's easier to tell what the mod does. It's the same mod, updated for the new magazine graphics.
+
+**Game versions** — Use **Mag Check AmmoCount 1.1** for **IRR 1.4.1.0**. The old **Mag Check Reloaded 1.0** is for **IRR 1.4.0.5**.
+
+**Installation** — Close the game. In Steam, use **Manage → Browse local files**. If you're upgrading, remove the old MagCheckReloaded folder from `Test_C/Binaries/Win64/ue4ss/Mods/`. Copy the ZIP's Test_C folder into your game's PROJECT QUARANTINE folder and merge the folders.
+
+**Windows** — Start the game normally.
+
+**Linux / Steam Proton** — Use `WINEDLLOVERRIDES="dwmapi=n,b" %command%` in Steam's launch options. If you already use this override, keep it and use a single `%command%`.
+
+**Requirements** — Incursion Red River and UE4SS 4.0.0. UE4SS and its MIT license come with the download. If UE4SS 4.0.0 is already installed, you can copy only the MagCheckAmmoCount folder into the Mods directory above.
+
+Thanks to the UE4SS contributors and to OpenAI Codex for helping with the Lua implementation, tests, documentation and artwork.

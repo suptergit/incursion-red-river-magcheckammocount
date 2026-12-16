@@ -10,14 +10,14 @@ return function(elapsed, held, rounds, capacity, window)
     local finish = rounds == 0 and 0 or delay + math.sqrt(rounds / 30)
     if elapsed >= finish + 1 then return nil end
     local done = elapsed >= finish
-    local count = done and rounds or math.min(rounds - 1,
-        math.floor(30 * math.max(0, elapsed - delay)^2 + 1e-9))
+    local counted = done and rounds or math.min(rounds, 30 * math.max(0, elapsed - delay)^2)
+    local count = done and rounds or math.min(rounds - 1, math.floor(counted + 1e-9))
     return {
         text = (count > 0 or done)
             and string.format("%d/%d", count, capacity) or nil,
         color = done and "white" or "gray",
         baseFill = rounds / capacity,
-        whiteFill = count / capacity,
+        whiteFill = counted / capacity,
         done = done,
     }
 end
