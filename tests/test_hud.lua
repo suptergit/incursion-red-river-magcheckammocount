@@ -1,5 +1,6 @@
 local queue, hook, now, label, bar = {},nil,0
-local base
+local fillTexture = {IsValid=function() return true end}
+local base, empty
 local function noop() end
 local function valid() return true end
 local function typed(kind,t)
@@ -16,12 +17,18 @@ end})
 local panel=typed("VerticalBox",{GetParent=function() return root end})
 local src=typed("Image",{Brush={ImageSize={X=48,Y=88}},Slot=typed("OverlaySlot",{HorizontalAlignment=0,VerticalAlignment=0,Padding=7}),
     GetParent=function() return root end,
+    opacity=0.9, GetRenderOpacity=function(self) return self.opacity end,
+    SetRenderOpacity=function(self,value) self.opacity=value end,
     GetDynamicMaterial=function(self) return {IsValid=valid,K2_GetScalarParameterValue=function(_,key)
         assert(key=="Percent"); return self.fill end} end})
 local w={IsValid=valid,Caliber={GetParent=function() return panel end},MagFill=src}
 local function setup(self)
     return {IsValid=valid,SetScalarParameterValue=function(mid,key,value)
-        assert(key=="Percent"); self.p=value; mid.p=value end}
+        assert(key=="Percent"); self.p=value; mid.p=value end,
+        SetTextureParameterValue=function(_,key,texture)
+            assert(key=="FillOrder" and texture==fillTexture)
+            self.fillOrder=texture
+        end}
 end
 function StaticConstructObject(kind)
     local obj={IsValid=valid,SetFont=noop,SetShadowColorAndOpacity=noop,SetShadowOffset=noop,SetVisibility=noop,
@@ -32,17 +39,17 @@ function StaticConstructObject(kind)
     if kind:find("TextBlock") then
         label=obj
     elseif kind:find("ProgressBar") then
-        bar=typed("ProgressBar",obj)
+        typed("ProgressBar",obj)
         obj.WidgetStyle={BackgroundImage={},FillImage={}}
         obj.SetPercent=function(self,p) self.p=p end
-        obj.SetFillColorAndOpacity=function(self,c) self.gain=c.R end
+        obj.SetFillColorAndOpacity=function(self,c) self.gain=c.R; if c.R<1 then base=self else bar=self end end
     else
         assert(kind:find("Image"))
         typed("Image",obj)
         local tint=obj.SetColorAndOpacity
         obj.SetColorAndOpacity=function(self,c)
             tint(self,c)
-            if c.R<1 then base=self end
+            if c.R==0 then empty=self elseif c.R<1 then base=self else bar=self end
         end
     end
     return obj
@@ -70,6 +77,12 @@ local function step()
 end
 local function arg(v) return {get=function() return v end} end
 local function check(on,n,b) hook(arg(w),arg(on),arg(n),arg(b)) end
+local immersive = false
+local nativeDofile = dofile
+function dofile(path)
+    if path:match("settings%.lua$") then return function() return function() return immersive end end end
+    return nativeDofile(path)
+end
 dofile("Scripts/main.lua")
 assert(not hook and #queue==1)
 step()
@@ -122,3 +135,64 @@ check(true,10,20)
 for i=1,60 do step() end
 assert(label.text=="10/20" and #queue==0)
 print("HUD 1.4.1 simulation OK")
+
+local posted, stopped = 0, {}
+local pawn = {IsValid=valid, K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end}
+package.loaded.UEHelpers.GetPlayerController = function() return {IsValid=valid, Pawn=pawn} end
+local sound = {IsValid=valid, ExecuteAction=function(_,action,id)
+    assert(action==0 and id==posted and not stopped[id]); stopped[id]=true
+end}
+local function signature(names)
+    return {IsValid=valid, ForEachProperty=function(_,callback)
+        for _, name in ipairs(names) do
+            callback({GetFName=function() return {ToString=function() return name end} end})
+        end
+    end}
+end
+local normalFind = StaticFindObject
+function StaticFindObject(path)
+    if path:find("Default__KismetRenderingLibrary",1,true) then
+        return {IsValid=valid,ImportFileAsTexture2D=function(_,owner,path)
+            assert(owner==w and path:match("immersive%-fill%-order%.png$"))
+            return fillTexture
+        end}
+    end
+    if path:find("sfx_wea_foley_general_fill_mag",1,true) then return sound end
+    if path:find("Default__AkGameplayStatics",1,true) then
+        return {IsValid=valid, PostEventAtLocation=function(_,event,location,orientation,context)
+            assert(event==sound and context==pawn and location.Z==0 and orientation.Roll==0)
+            posted=posted+1
+            return posted
+        end}
+    end
+    if path:find(":PostEventAtLocation",1,true) then
+        return signature({"AkEvent","Location","Orientation","WorldContextObject","ReturnValue"})
+    end
+    if path:find(":ExecuteAction",1,true) then
+        return signature({"ActionType","PlayingID"})
+    end
+    return normalFind(path)
+end
+w.MagFill=src
+src.fill=0.6
+immersive=true
+check(true,12,20)
+step()
+assert(base.p==1 and bar.p==1 and empty.p==0.4 and src.opacity==0)
+assert(base.fillOrder==fillTexture and bar.fillOrder==fillTexture and empty.fillOrder==fillTexture)
+for i=1,28 do step() end
+assert(posted>0 and base.p<1 and base.p>0.4 and bar.p==1 and empty.p==0.4)
+check(false,0,0)
+assert(stopped[posted] and src.opacity==0.9 and empty.removed)
+local afterCancel = posted
+for i=1,8 do step() end
+assert(posted==afterCancel)
+check(true,12,20)
+for i=1,55 do step() end
+assert(posted>afterCancel and stopped[posted] and base.p==empty.p and empty.p==0.4 and label.color==1)
+local afterCompletion=posted
+check(false,0,0)
+check(true,0,20)
+for i=1,55 do step() end
+assert(posted==afterCompletion)
+print("Immersive Mag simulation OK")

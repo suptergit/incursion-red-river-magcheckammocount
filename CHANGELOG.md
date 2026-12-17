@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2 · 2026-12-17
+
+- Added **Immersive Mag** directly below the existing immersion settings under **Settings → Gameplay**. It defaults to On and remembers your selection.
+- During a mag check, the grey estimate starts at the top. The white counted portion follows the same curved path toward the base.
+- The game's magazine-loading sound plays during counting and stops when the count finishes or the check ends.
+- The raid HUD uses the same curve when loading and unloading rounds. The fill grows from the top during loading and recedes toward the top during unloading.
+- Targets **Incursion Red River 1.4.1.0**. Use **Mag Check Reloaded 1.0** for **IRR 1.4.0.5**.
+
 ## 1.1
 
 - Renamed Mag Check Reloaded to **Mag Check AmmoCount** to make its purpose clearer.

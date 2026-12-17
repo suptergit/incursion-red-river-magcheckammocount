@@ -5,11 +5,20 @@ local widgetClass = "/Game/Blueprints/InventorySystem/Widgets/WeaponUI/W_ShowMag
 local path = widgetClass .. ":OnWeaponShowMagCapacity_Event"
 local active, hooked, registrationPending
 local function log(s) print("[MagCheckAmmoCount] " .. s .. "\n") end
+local immersiveEnabled = dofile(dir .. "settings.lua")(dir, helpers, log)
+local audio = dofile(dir .. "audio.lua")(helpers, log)
+
 local function clear()
     local old = active
     active = nil
     if not old then return end
-    for _, key in ipairs({"label","bar","base"}) do
+    audio.stop(old)
+    if old.stockFill then
+        pcall(function()
+            if old.stockFill:IsValid() then old.stockFill:SetRenderOpacity(old.stockOpacity) end
+        end)
+    end
+    for _, key in ipairs({"label","bar","base","empty"}) do
         pcall(function() if old[key] and old[key]:IsValid() then old[key]:RemoveFromParent() end end)
     end
 end
@@ -29,8 +38,19 @@ local function place(widget, source, parent, original)
     widget:SetRenderTransform(source.RenderTransform)
 end
 
+local fillOrder
+local function getFillOrder(widget)
+    if fillOrder and fillOrder:IsValid() then return fillOrder end
+    local library = StaticFindObject("/Script/Engine.Default__KismetRenderingLibrary")
+    assert(library and library:IsValid(),"texture import library unavailable")
+    local texture = library:ImportFileAsTexture2D(widget,dir .. "immersive-fill-order.png")
+    assert(texture and texture:IsValid(),"immersive fill texture unavailable")
+    fillOrder = texture
+    return texture
+end
+
 local function overlay(s,key,gain,initialFill)
-    local src = s.widget.MagFill
+    local src = s.source or s.widget.MagFill
     assert(is(src,"Image"),"MagFill is not an Image")
     local parent = src:GetParent()
     assert(is(parent,"Overlay"),"unexpected fill parent")
@@ -46,13 +66,16 @@ local function overlay(s,key,gain,initialFill)
     image:SetColorAndOpacity({R=gain,G=gain,B=gain,A=1})
     local mid = image:GetDynamicMaterial()
     assert(mid and mid:IsValid(),"no dynamic material")
+    if s.fillOrder then
+        mid:SetTextureParameterValue(FName("FillOrder"),s.fillOrder)
+    end
     mid:SetScalarParameterValue(s.percent,initialFill)
     s[key] = image
     s[key.."MID"] = mid
     place(image,src,parent,original)
 end
 
-local function reveal(s)
+local function reveal(s, key, gain, materialFill, direction, shown)
     local src = s.widget.MagFill
     local parent = src:GetParent()
     local original = src.Slot
@@ -63,27 +86,25 @@ local function reveal(s)
     owner:SetBrushFromMaterial(material)
     local mid = owner:GetDynamicMaterial()
     assert(mid and mid:IsValid(),"no dynamic material")
-    mid:SetScalarParameterValue(s.percent,s.fill)
+    mid:SetScalarParameterValue(s.percent,materialFill)
 
     local bar = make(s,"ProgressBar")
     assert(is(bar,"ProgressBar"),"no progress bar")
-    s.bar = bar
+    s[key] = bar
     local style = bar.WidgetStyle
     style.BackgroundImage.DrawAs = 0 -- NoDrawType
     style.FillImage.DrawAs = 3 -- Image
     style.FillImage.ImageSize = src.Brush.ImageSize
     style.FillImage.ResourceObject = mid
     bar.BarFillStyle = 0 -- Mask
-    bar.BarFillType = 6 -- BottomToTop
+    bar.BarFillType = direction
     bar.BorderPadding = {X=0,Y=0}
-    assert(bar.BarFillStyle==0 and bar.BarFillType==6,"mask configuration unavailable")
-    bar:SetFillColorAndOpacity({R=2.4,G=2.4,B=2.4,A=1})
-    bar:SetPercent(0)
+    assert(bar.BarFillStyle==0 and bar.BarFillType==direction,"mask configuration unavailable")
+    bar:SetFillColorAndOpacity({R=gain,G=gain,B=gain,A=1})
+    bar:SetPercent(shown)
     bar:SetVisibility(3)
     place(bar,src,parent,original)
-    s.barMID = mid
-    s.masked = true
-    log("Bottom-to-top mask active")
+    s[key.."MID"] = mid
 end
 
 local function start(s)
@@ -115,10 +136,31 @@ local function start(s)
         assert(stock and stock:IsValid(),"missing stock material")
         local fill = stock:K2_GetScalarParameterValue(s.percent)
         assert(type(fill)=="number" and fill>=0 and fill<=1,"invalid fill")
+        if s.immersive and s.n == 0 then fill = 0 end
         s.fill = fill
         log("MagFill percent=" .. tostring(fill))
+        if s.immersive then
+            -- A separate texture guides the moving edge along the magazine.
+            -- The existing material still supplies the silhouette.
+            local gotTexture, texture = pcall(getFillOrder, w)
+            if gotTexture then
+                s.fillOrder = texture
+            else
+                log("Immersive Mag fill order unavailable: " .. tostring(texture))
+            end
+            overlay(s,"bar",2.4,1)
+            overlay(s,"base",0.30,1)
+            overlay(s,"empty",0,1-fill)
+            s.stockOpacity = src:GetRenderOpacity()
+            s.stockFill = src
+            src:SetRenderOpacity(0)
+            log(s.fillOrder and "Immersive Mag custom fill order active" or "Immersive Mag stock fill order active")
+            return
+        end
         overlay(s,"base",0.30,fill)
-        local masked, maskError = pcall(reveal,s)
+        local masked, maskError = pcall(reveal,s,"bar",2.4,fill,6,0)
+        s.masked = masked
+        if masked then log("Bottom-to-top mask active") end
         if not masked then
             if s.bar and s.bar:IsValid() then s.bar:RemoveFromParent() end
             s.bar,s.barMID = nil,nil
@@ -129,7 +171,12 @@ local function start(s)
     if not ok then
         pcall(function() s.bar:RemoveFromParent() end)
         pcall(function() s.base:RemoveFromParent() end)
-        s.bar,s.base=nil,nil
+        pcall(function() s.empty:RemoveFromParent() end)
+        s.bar,s.base,s.empty=nil,nil,nil
+        if s.stockFill then
+            pcall(function() s.stockFill:SetRenderOpacity(s.stockOpacity) end)
+            s.stockFill = nil
+        end
         log("Text only: " .. tostring(err))
     end
 end
@@ -149,12 +196,15 @@ local function update(s)
     if s.bar then
         local progress = f.done and 1 or f.whiteFill / f.baseFill
         if not s.baseMID:IsValid() or not s.barMID:IsValid() then clear(); return end
-        if s.masked then
+        if s.immersive then
+            s.baseMID:SetScalarParameterValue(s.percent,1-s.fill*progress)
+        elseif s.masked then
             s.bar:SetPercent(s.fill > 0 and progress or 0)
         else
             s.barMID:SetScalarParameterValue(s.percent,s.fill*progress)
         end
     end
+    audio.tick(s,f,elapsed)
     if f.done then s.done=true; log("Complete " .. f.text); return end
     ExecuteInGameThreadAfterFrames(1,function()
         if active ~= s then return end
@@ -173,7 +223,7 @@ local function event(ctx,trigger,n,max)
     local w, a, b = ctx:get(), n:get(), max:get()
     if b <= 0 or a < 0 or a > b then return end
     local clock = helpers.GetGameplayStatics()
-    active = {widget=w,n=a,max=b,clock=clock,time=clock:GetRealTimeSeconds(w)}
+    active = {widget=w,n=a,max=b,clock=clock,time=clock:GetRealTimeSeconds(w),immersive=immersiveEnabled()}
     -- Wait until the game has set up the material and finished its event.
     local pending = active
     log("HUD on " .. a .. "/" .. b)
@@ -210,3 +260,6 @@ NotifyOnNewObject(widgetClass,function()
     return hooked == true
 end)
 schedule()
+log("1.2 loaded")
+
+dofile(dir .. "raid_loading.lua")(immersiveEnabled,is,getFillOrder,overlay,log)

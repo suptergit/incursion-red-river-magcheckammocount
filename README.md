@@ -1,4 +1,4 @@
-![Mag Check AmmoCount banner with an R key and a 12/20 ammo indicator](docs/images/header.png)
+![Mag Check AmmoCount banner with an R key and a 25/30 ammo indicator](docs/images/header.png)
 
 # Mag Check AmmoCount for Incursion Red River
 
@@ -12,14 +12,21 @@ Hold your reload key (default **R**) to inspect the magazine. The grey fill show
 
 These three screenshots show the original release. The current build uses the updated magazine graphic from IRR 1.4.1.0.
 
+## Immersive Mag
+
+Find **Immersive Mag** under **Settings → Gameplay**, directly below the game's immersion settings. It is on by default and remembers your choice.
+
+- During a mag check, grey shows the estimate immediately. White follows the magazine's curve from top to bottom. The game's loading sound plays during the count and stops when the check finishes or ends early.
+- In raids, the magazine HUD fills down when you add rounds and empties upward when you remove them.
+
 ## Game compatibility
 
 | Mod release | Incursion Red River |
 | --- | --- |
-| Mag Check AmmoCount 1.1 | **1.4.1.0** |
+| Mag Check AmmoCount 1.2 | **1.4.1.0** |
 | Mag Check Reloaded 1.0 | **1.4.0.5** |
 
-Version 1.1 adapts to the redesigned magazine HUD in IRR 1.4.1.0. Use the [legacy v1.0 release](https://github.com/suptergit/incursion-red-river-magcheckreloaded/releases/tag/v1.0) if you're still on IRR 1.4.0.5.
+Download [v1.2 for IRR 1.4.1.0](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.2) or [legacy v1.0 for IRR 1.4.0.5](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.0).
 
 ## Install on Windows or Linux
 
