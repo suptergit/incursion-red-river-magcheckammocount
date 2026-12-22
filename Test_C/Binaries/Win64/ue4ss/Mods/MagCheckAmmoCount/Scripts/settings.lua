@@ -65,16 +65,16 @@ return function(directory, helpers, log)
         row.LabelText:SetText(row.Title)
         row.TypeSwitcher:SetActiveWidgetIndex(template.TypeSwitcher:GetActiveWidgetIndex())
         local switcher = row.W_IRR_Setting_Switcher
-        switcher.DefaultIndex = enabled and 1 or 0
+        switcher.DefaultIndex = enabled and 0 or 1
         local buttons = {}
-        for i, label in ipairs({"Off","On"}) do
+        for i, label in ipairs({"On","Off"}) do
             buttons[i] = {ButtonType=style[1].ButtonType, ButtonClass=style[1].ButtonClass,
                 ID=FName(label:lower()), Text=FText(label), bEnabled=true}
         end
         switcher.SwitchersSetup = buttons
         placeAfter(parent,template,row)
         switcher:SetupSwitchers()
-        switcher:SetSwitcherIndex(enabled and 1 or 0)
+        switcher:SetSwitcherIndex(enabled and 0 or 1)
         return row, switcher
     end
 
@@ -103,8 +103,8 @@ return function(directory, helpers, log)
                             placeAfter(parent,anchor,record.row)
                         end
                         local selected = record.switcher:GetActiveSwitcherIndex()
-                        if (selected == 0 or selected == 1) and (selected == 1) ~= record.selected then
-                            changed = selected == 1
+                        if (selected == 0 or selected == 1) and (selected == 0) ~= record.selected then
+                            changed = selected == 0
                             record.selected = changed
                         end
                     end
@@ -114,7 +114,7 @@ return function(directory, helpers, log)
                 enabled = changed
                 for _, record in pairs(panels) do
                     if valid(record.switcher) and record.selected ~= enabled then
-                        record.switcher:SetSwitcherIndex(enabled and 1 or 0)
+                        record.switcher:SetSwitcherIndex(enabled and 0 or 1)
                         record.selected = enabled
                     end
                 end

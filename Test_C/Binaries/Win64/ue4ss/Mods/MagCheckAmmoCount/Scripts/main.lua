@@ -107,6 +107,21 @@ local function reveal(s, key, gain, materialFill, direction, shown)
     s[key.."MID"] = mid
 end
 
+local function makeCountLabel(s,root,font)
+    local label = make(s,"TextBlock")
+    s.label = label
+    label:SetFont(font)
+    label:SetShadowColorAndOpacity({R=0,G=0,B=0,A=1})
+    label:SetShadowOffset({X=1,Y=1})
+    label:SetText(FText(""))
+    label:SetVisibility(3)
+    local slot = root:AddChildToOverlay(label)
+    slot:SetHorizontalAlignment(2)
+    slot:SetVerticalAlignment(1)
+    label:SetRenderTranslation({X=0,Y=-30})
+    return label
+end
+
 local function start(s)
     local w = s.widget
     local root = w.Caliber:GetParent()
@@ -117,17 +132,7 @@ local function start(s)
     end
     assert(is(root,"Overlay"),"HUD overlay unavailable")
     log("Creating count label")
-    local label = make(s,"TextBlock")
-    s.label = label
-    label:SetFont(w.Caliber.Font)
-    label:SetShadowColorAndOpacity({R=0,G=0,B=0,A=1})
-    label:SetShadowOffset({X=1,Y=1})
-    label:SetText(FText(""))
-    label:SetVisibility(3)
-    local slot = root:AddChildToOverlay(label)
-    slot:SetHorizontalAlignment(2)
-    slot:SetVerticalAlignment(1)
-    label:SetRenderTranslation({X=0,Y=-30})
+    makeCountLabel(s,root,w.Caliber.Font)
     local ok, err = pcall(function()
         local src = w.MagFill
         assert(is(src,"Image"),"missing MagFill")
@@ -260,6 +265,6 @@ NotifyOnNewObject(widgetClass,function()
     return hooked == true
 end)
 schedule()
-log("1.2 loaded")
+log("1.3 loaded")
 
-dofile(dir .. "raid_loading.lua")(immersiveEnabled,is,getFillOrder,overlay,log)
+dofile(dir .. "raid_loading.lua")(immersiveEnabled,is,getFillOrder,overlay,makeCountLabel,log)

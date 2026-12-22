@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3
+
+- Shows the magazine count and capacity above the raid HUD while loading and unloading with Immersive Mag enabled. A dash marks the capacity until the game provides enough information to determine it.
+- Keeps the curved raid fill anchored at the magazine lips. It grows downward while loading and recedes upward while unloading.
+- Orders the Immersive Mag menu choices On, then Off.
+- Targets **IRR 1.4.1.1**. Use **Mag Check Reloaded 1.0** for **IRR 1.4.0.5**.
+
 ## 1.2 · 2026-12-17
 
 - Added **Immersive Mag** directly below the existing immersion settings under **Settings → Gameplay**. It defaults to On and remembers your selection.

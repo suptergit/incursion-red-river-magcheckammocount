@@ -47,6 +47,10 @@ end
 local isEnabled=dofile("Scripts/settings.lua")("/nonexistent/ImmersiveTest/Scripts/",{},error)
 assert(isEnabled())
 update()
+local switcher=created.W_IRR_Setting_Switcher
+assert(switcher.SwitchersSetup[1].Text=="On" and switcher.SwitchersSetup[1].ID=="on")
+assert(switcher.SwitchersSetup[2].Text=="Off" and switcher.SwitchersSetup[2].ID=="off")
+assert(switcher.DefaultIndex==0 and switcher:GetActiveSwitcherIndex()==0)
 checkOrder({stamina,created,following})
 grenade.Slot=slot()
 table.insert(parent.children,2,grenade)
@@ -63,8 +67,20 @@ for _, value in ipairs({"off","on","invalid"}) do
     local output = assert(io.open(tmp .. "/settings.ini","w"))
     assert(output:write("immersive_mag=",value,"\n"))
     assert(output:close())
-    local state=dofile("Scripts/settings.lua")(tmp .. "/Scripts/",{},error)
-    assert(state()==(value~="off"))
+    local state=dofile("Scripts/settings.lua")(tmp .. "/Scripts/",{},function(message)
+        assert(message=="Immersive Mag on" or message=="Immersive Mag off",message)
+    end)
+    local expected = value~="off"
+    assert(state()==expected)
+    update()
+    local loadedSwitcher=created.W_IRR_Setting_Switcher
+    assert(loadedSwitcher:GetActiveSwitcherIndex()==(expected and 0 or 1))
+    loadedSwitcher:SetSwitcherIndex(expected and 1 or 0)
+    update()
+    assert(state()~=expected)
+    local prefs=assert(io.open(tmp .. "/settings.ini","r"))
+    assert(prefs:read("*l") == (expected and "immersive_mag=off" or "immersive_mag=on"))
+    prefs:close()
 end
 assert(os.remove(tmp .. "/settings.ini"))
 assert(os.remove(tmp .. "/Scripts"))
