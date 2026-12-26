@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+- Shows the final round count and magazine fill when loading or unloading finishes in a raid.
+- Keeps the HUD in place and updates the final count in the same frame the game closes the loading HUD, preventing a brief flicker.
+- Targets **IRR 1.4.1.1**.
+
 ## 1.3
 
 - Shows the magazine count and capacity above the raid HUD while loading and unloading with Immersive Mag enabled. A dash marks the capacity until the game provides enough information to determine it.

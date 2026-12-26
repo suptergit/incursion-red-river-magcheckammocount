@@ -23,11 +23,11 @@ Find **Immersive Mag** under **Settings → Gameplay**, directly below the game'
 
 | Mod release | Incursion Red River |
 | --- | --- |
-| Mag Check AmmoCount 1.3 | **1.4.1.1** |
+| Mag Check AmmoCount 1.3.1 | **1.4.1.1** |
 | Mag Check AmmoCount 1.2 | **1.4.1.0** |
 | Mag Check Reloaded 1.0 | **1.4.0.5** |
 
-Download [v1.3 for IRR 1.4.1.1](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.3), [v1.2 for IRR 1.4.1.0](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.2) and [legacy v1.0 for IRR 1.4.0.5](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.0).
+Download [v1.3.1 for IRR 1.4.1.1](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.3.1), [v1.2 for IRR 1.4.1.0](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.2) and [legacy v1.0 for IRR 1.4.0.5](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.0).
 
 ## Install on Windows or Linux
 

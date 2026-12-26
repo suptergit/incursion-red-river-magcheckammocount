@@ -1,4 +1,6 @@
 local enabled, tick, notify = false
+local beforeEnd, afterEnd, hideFinal
+local visibility, hintVisibility = 3, 3
 local value, opacity = 0.3, 0.85
 local layers, changed = {}, 0
 local widget, source = {}, {}
@@ -20,6 +22,26 @@ local rounds, ratio = 3, 0.3
 function widget:GetMagRounds() return rounds end
 function widget:GetMagFill() return ratio end
 widget.StopHintText = {IsValid=valid,Font="raid font"}
+function widget.StopHintText:GetVisibility() return hintVisibility end
+function widget.StopHintText:SetVisibility(v) hintVisibility=v end
+local function hudY()
+    -- The centered layout moves when the stop prompt is removed from layout.
+    return hintVisibility == 1 and 120 or 100
+end
+function widget:GetVisibility() return visibility end
+function widget:SetVisibility(v) visibility=v end
+function StaticFindObject(path)
+    if path == "/Script/Test_C.MagLoadWidgetBase:HandleMagLoadEnded" then
+        return {IsValid=valid}
+    end
+end
+function RegisterHook(_,pre,post)
+    beforeEnd, afterEnd = pre, post
+end
+function ExecuteInGameThreadWithDelay(ms,fn)
+    assert(ms==400)
+    hideFinal=fn
+end
 function FText(s) return s end
 function widget:GetAddress() return 1 end
 function widget:GetFullName() return "W_ShowMagLoading_C RaidHUD" end
@@ -105,4 +127,70 @@ assert(layers.label.text=="1/20")
 enabled=false
 tick()
 assert(opacity==0.85 and layers.fill.removed and layers.empty.removed and layers.background.removed and layers.label.removed)
-print("Raid loading HUD count and direction OK")
+local function finish(mode, start, done)
+    local context = {get=function() return widget end}
+    beforeEnd(context, {get=function() return {Mode=mode, MagRoundsAtStart=start, RoundsDone=done} end})
+    showing, visibility, hintVisibility = false, 1, 1
+    rounds, ratio, value = 0, 0, 0
+    afterEnd(context)
+end
+
+enabled, showing, visibility = true, true, 3
+function widget:GetShownOperation() return {MagIdentifier={ItemDefinition=definition}} end
+rounds, ratio, value = 19, 0.95, 0.95
+tick()
+assert(layers.label.text=="19/20")
+local activeY = hudY()
+local finalLabel = layers.label
+finish(1, 0, 20)
+-- End values and visibility are restored before the next polling tick.
+assert(layers.label==finalLabel and not finalLabel.removed)
+assert(finalLabel.text=="20/20" and layers.empty.fill==0 and visibility==3 and hintVisibility==2)
+assert(hudY()==activeY)
+tick()
+assert(layers.label==finalLabel and visibility==3)
+hideFinal()
+assert(finalLabel.removed and visibility==1 and hintVisibility==1 and opacity==0.85)
+
+showing, visibility, hintVisibility = true, 3, 3
+rounds, ratio, value = 19, 0.95, 0.95
+tick()
+finish(1, 0, 19)
+assert(layers.label.text=="19/20" and layers.label.removed and visibility==1)
+
+showing, visibility, hintVisibility = true, 3, 3
+rounds, ratio, value = 1, 0.05, 0.05
+tick()
+local unloadLabel = layers.label
+finish(2, 20, 20)
+assert(layers.label==unloadLabel and not unloadLabel.removed)
+assert(unloadLabel.text=="0/20" and layers.empty.fill==1 and visibility==3)
+local previousTimer = hideFinal
+showing, visibility = true, 3
+rounds, ratio, value = 5, 0.25, 0.25
+tick()
+previousTimer()
+assert(layers.label.text=="5/20" and not layers.label.removed and hintVisibility==3)
+
+-- When the end hook is unavailable, the native count and fill can still agree.
+showing, visibility = false, 1
+rounds, ratio, value = 6, 0.3, 0.3
+tick()
+assert(layers.label.text=="6/20" and math.abs(layers.empty.fill-0.7)<1e-9)
+hideFinal()
+assert(layers.label.removed and visibility==1)
+showing, visibility = true, 3
+rounds, ratio, value = 29, 29/30, 29/30
+function widget:GetShownOperation() return {} end
+tick()
+assert(layers.label.text=="29/30")
+showing, visibility = false, 1
+rounds, ratio, value = 0, 0, 0
+function widget:GetShownOperation()
+    return {MagRoundsAtStart=0, RoundsDone=30, EndReason=2}
+end
+tick()
+assert(layers.label.text=="30/30" and layers.empty.fill==0)
+hideFinal()
+assert(layers.label.removed and visibility==1)
+print("Raid loading HUD count, direction and final round OK")

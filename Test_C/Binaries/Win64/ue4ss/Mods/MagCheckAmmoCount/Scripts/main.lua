@@ -265,6 +265,6 @@ NotifyOnNewObject(widgetClass,function()
     return hooked == true
 end)
 schedule()
-log("1.3 loaded")
+log("1.3.1 loaded")
 
 dofile(dir .. "raid_loading.lua")(immersiveEnabled,is,getFillOrder,overlay,makeCountLabel,log)
