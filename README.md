@@ -30,9 +30,16 @@ Version 1.3.1 was tested in-game on IRR 1.4.1.1.
 
 Download [v1.3.1 for IRR 1.4.1.0 and newer](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.3.1) or [legacy v1.0 for IRR 1.4.0.5](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.0).
 
+## Which ZIP should I download?
+
+Choose one of the two v1.3.1 packages.
+
+- **Without UE4SS** — Use this with a mod manager or an existing UE4SS 4.0.0 setup. Install UE4SS 4.0.0 separately if needed.
+- **With UE4SS** — Use this for a manual installation that includes UE4SS 4.0.0.
+
 ## Install on Windows or Linux
 
-1. Close the game and choose the ZIP for your IRR version. The installation ZIP includes UE4SS 4.0.0.
+1. Close the game and choose the ZIP for your IRR version.
 2. In Steam, right-click **Incursion Red River → Manage → Browse local files**.
 3. If upgrading from Mag Check Reloaded, remove its old folder from `Test_C/Binaries/Win64/ue4ss/Mods/`. If you installed the 1.4.1.0 test build, remove `MagCheckReloaded141Test` from the same directory.
 4. Copy the included `Test_C` into `PROJECT QUARANTINE` and merge the folders. If you already have UE4SS 4.0.0 set up, you can copy just `MagCheckAmmoCount` into `Test_C/Binaries/Win64/ue4ss/Mods/` to retain your existing loader settings.
@@ -57,6 +64,6 @@ The updated HUD was tested in the safehouse on Linux with Steam Proton and UE4SS
 
 - **suptergit** — concept, in-game testing and screenshots.
 - **Codex (OpenAI)** — Lua development, tests and documentation.
-- **UE4SS contributors** — runtime and helpers. The upstream license is included in the installation ZIP. [UE4SS 4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)
+- **UE4SS contributors** — runtime and helpers. The upstream license ships with the **With UE4SS** package. [UE4SS 4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)
 
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
