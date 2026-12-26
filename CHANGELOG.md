@@ -4,7 +4,7 @@
 
 - Shows the final round count and magazine fill when loading or unloading finishes in a raid.
 - Keeps the HUD in place and updates the final count in the same frame the game closes the loading HUD, preventing a brief flicker.
-- Targets **IRR 1.4.1.1**.
+- Intended for **IRR 1.4.1.0 and newer**. Tested in-game on **IRR 1.4.1.1**.
 
 ## 1.3
 

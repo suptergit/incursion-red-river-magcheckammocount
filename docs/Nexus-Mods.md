@@ -8,7 +8,7 @@
 
 ## Short description
 
-Hold the reload key to see the exact round count during the original mag check. The grey fill shows the usual estimate right away. Updated for IRR 1.4.1.1.
+Hold the reload key to see the exact round count during the original mag check. The grey fill shows the usual estimate right away. For IRR 1.4.1.0 and newer.
 
 ## Full description
 
@@ -18,7 +18,7 @@ I've tweaked the mag check to work the way I'd like it to in the game. Hold the 
 
 I renamed **Mag Check Reloaded** to **Mag Check AmmoCount** so it's easier to tell what the mod does. It's the same mod, updated for the new magazine graphics.
 
-**Game versions** — Use **Mag Check AmmoCount 1.3.1** for **IRR 1.4.1.1** and **1.2** for **IRR 1.4.1.0**. The old **Mag Check Reloaded 1.0** is for **IRR 1.4.0.5**.
+**Game versions** — Use **Mag Check AmmoCount 1.3.1** for **IRR 1.4.1.0 and newer**. Tested in-game on **IRR 1.4.1.1**. The old **Mag Check Reloaded 1.0** is for **IRR 1.4.0.5**.
 
 **Installation** — Close the game. In Steam, use **Manage → Browse local files**. If you're upgrading, remove the old MagCheckReloaded folder from `Test_C/Binaries/Win64/ue4ss/Mods/`. Copy the ZIP's Test_C folder into your game's PROJECT QUARANTINE folder and merge the folders.
 
