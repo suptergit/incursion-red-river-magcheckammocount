@@ -1,7 +1,9 @@
 # Changelog
 
-## 1.3.4 (local test)
+## 1.3.5 (local test)
 
+- Show the magazine capacity in raids as soon as the first round moves instead of after several rounds.
+- Prevent a wrong capacity from appearing while a round is still moving.
 - Remove the **Immersive Mag** setting. The curved fill, counting sound and raid count are now always on, and a saved Off choice is ignored.
 - Import the fill texture for each overlay instead of keeping it between mag checks, where the game could already have released it.
 - Start game-thread work only after all scripts are set up.

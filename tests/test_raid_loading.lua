@@ -205,4 +205,42 @@ oldEmpty.IsValid = expired
 rounds, ratio, value = 6, 0.3, 0.3
 tick()
 assert(layers.empty~=oldEmpty and layers.label.text=="6/20" and opacity==0)
+-- The round progress reveals the capacity while the first round is still moving.
+function widget:GetShownOperation() return {} end
+for _, capacity in ipairs({15,30,100}) do
+    for _, case in ipairs({{0,1},{1,1},{capacity-1,-1}}) do
+        local start, direction = case[1], case[2]
+        showing=false
+        tick()
+        if hideFinal then hideFinal() end
+        showing, visibility = true, 3
+        local progress = 0
+        function widget:GetRoundProgress() return progress end
+        local function sample(p)
+            progress, rounds = p, start
+            ratio = (start+direction*p)/capacity
+            value = ratio
+            tick()
+        end
+        sample(0.137)
+        assert(layers.label.text==start.."/–")
+        sample(0.262)
+        assert(layers.label.text==start.."/"..capacity, layers.label.text)
+        sample(0.7)
+        assert(layers.label.text==start.."/"..capacity)
+    end
+end
+-- An unrelated progress value must not produce a capacity.
+showing=false
+tick()
+if hideFinal then hideFinal() end
+showing, visibility = true, 3
+for i=1,8 do
+    local p = i/9
+    function widget:GetRoundProgress() return (p*0.37+0.2)%1 end
+    rounds, ratio = 3, (3+p)/30
+    value = ratio
+    tick()
+    assert(layers.label.text=="3/–", layers.label.text)
+end
 print("Raid loading HUD count, direction and final round OK")

@@ -2,6 +2,7 @@ return function(isClass, getFillOrder, overlay, makeCountLabel, log)
     local classPath = "/Game/Blueprints/InventorySystem/Widgets/WeaponUI/W_ShowMagLoading.W_ShowMagLoading_C"
     local widgets = {}
     local finalDisplayMs = 400
+    local itemCapacityLogged
 
     local function valid(obj)
         return obj and obj:IsValid()
@@ -38,6 +39,7 @@ return function(isClass, getFillOrder, overlay, makeCountLabel, log)
         end
         record.stock, record.opacity, record.lastFill = nil, nil, nil
         record.capacity, record.capacityKind, record.capacityVotes, record.lastDiagnosticRounds = nil, nil, nil, nil
+        record.progressCandidates, record.progressRatio, record.lastProgress = nil, nil, nil
         record.labelText, record.lastRounds, record.finalRounds = nil, nil, nil
         record.activeHintVisibility, record.fillOrder = nil, nil
     end
@@ -65,16 +67,51 @@ return function(isClass, getFillOrder, overlay, makeCountLabel, log)
         if ok and type(capacity) == "number" and capacity > 0 and capacity % 1 == 0 then
             return capacity
         end
+        return nil, tostring(capacity)
     end
 
     local function readExactCapacity(widget)
         local ok, identifier = pcall(function() return widget:GetShownOperation().MagIdentifier end)
+        local operationError, itemError = identifier, nil
         if ok then
-            local capacity = capacityFromDefinition(identifier)
+            local capacity, err = capacityFromDefinition(identifier)
             if capacity then return capacity end
+            operationError = err
         end
         local tracked, item = pcall(function() return widget:GetTrackedItem() end)
-        if tracked then return capacityFromDefinition(item) end
+        itemError = item
+        if tracked then
+            local capacity, err = capacityFromDefinition(item)
+            if capacity then return capacity end
+            itemError = err
+        end
+        if not itemCapacityLogged then
+            itemCapacityLogged = true
+            log(("Raid item capacity not readable: operation=%s, item=%s")
+                :format(tostring(operationError),tostring(itemError)))
+        end
+    end
+
+    -- While a round moves, the native fill is (rounds +/- round progress) / capacity.
+    -- Two different samples must agree before the capacity is shown.
+    local function capacityFromProgress(record, rounds, ratio)
+        local ok, progress = pcall(function() return record.widget:GetRoundProgress() end)
+        if not ok or type(progress) ~= "number" or progress ~= progress then return end
+        record.lastProgress = progress
+        -- Without a round in motion, the fill already equals rounds / capacity.
+        local moving = progress > 0.001
+        if not ratio or ratio <= 0 or progress <= 0.01 or progress >= 1 or ratio == record.progressRatio then return nil, moving end
+        local previous, current = record.progressCandidates or {}, {}
+        record.progressCandidates, record.progressRatio = current, ratio
+        for _, direction in ipairs({1,-1,0}) do
+            local exact = (rounds + direction*progress)/ratio
+            local capacity = math.floor(exact+0.5)
+            if capacity >= math.max(rounds,1) and capacity <= 1000 and math.abs(exact-capacity) < 0.02 then
+                if previous[direction] == capacity then return capacity end
+                current[direction] = capacity
+            end
+        end
+        return nil, moving
     end
 
     local function readRounds(record, stockFill)
@@ -89,7 +126,20 @@ return function(isClass, getFillOrder, overlay, makeCountLabel, log)
                 record.capacity, record.capacityKind = exactCapacity, "item"
             end
         end
-        if record.capacityKind ~= "item" and rounds > 0 then
+        if record.capacityKind == "progress" and rounds > record.capacity then
+            record.capacity, record.capacityKind = nil, nil
+        end
+        local moving
+        if not record.capacity then
+            local capacity
+            capacity, moving = capacityFromProgress(record, rounds, ratio)
+            if capacity then
+                record.capacity, record.capacityKind = capacity, "progress"
+                log(("Raid capacity %d from round progress at %d rounds"):format(capacity,rounds))
+            end
+        end
+        if record.capacityKind ~= "item" and record.capacityKind ~= "progress"
+            and not moving and rounds > 0 then
             -- The getters and the material can update on different frames.
             -- Accumulate independent round counts instead of waiting for two
             -- adjacent snapshots to match.
@@ -125,8 +175,8 @@ return function(isClass, getFillOrder, overlay, makeCountLabel, log)
         end
         if not record.capacity and record.lastDiagnosticRounds ~= rounds then
             record.lastDiagnosticRounds = rounds
-            log(("Raid awaiting capacity: rounds=%d, native fill=%s, material fill=%s")
-                :format(rounds,tostring(ratio),tostring(stockFill)))
+            log(("Raid awaiting capacity: rounds=%d, native fill=%s, material fill=%s, progress=%s")
+                :format(rounds,tostring(ratio),tostring(stockFill),tostring(record.lastProgress)))
         end
         return rounds, record.capacity, ratio
     end
@@ -258,7 +308,7 @@ return function(isClass, getFillOrder, overlay, makeCountLabel, log)
             record.opacity = source:GetRenderOpacity()
             record.stock = source
             source:SetRenderOpacity(0)
-            log("1.3.4 raid loading HUD active")
+            log("1.3.5 raid loading HUD active")
         elseif fill ~= record.lastFill then
             -- Keep the remaining rounds anchored at the magazine lips.
             record.emptyMID:SetScalarParameterValue(record.percent,dark)
