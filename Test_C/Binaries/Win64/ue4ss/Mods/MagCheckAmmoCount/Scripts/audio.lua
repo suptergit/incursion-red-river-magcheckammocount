@@ -37,13 +37,18 @@ return function(helpers, log)
     end
 
     local audio = {}
-    function audio.start()
+    function audio.start(widget)
         log("Preparing Immersive Mag audio")
-        local controller = helpers.GetPlayerController()
+        -- In co-op the first controller can belong to another player.
+        local controller = valid(widget) and widget:GetOwningPlayer()
+        if not valid(controller) then controller = helpers.GetPlayerController() end
         local pawn = valid(controller) and controller.Pawn
         assert(valid(pawn), "local pawn unavailable")
         local sound = StaticFindObject(asset)
-        if not valid(sound) then sound = LoadAsset(asset) end
+        if not valid(sound) then
+            log("Loading Immersive Mag sound")
+            sound = LoadAsset(asset)
+        end
         if not valid(sound) then sound = StaticFindObject(asset) end
         assert(valid(sound), "magazine-loading event unavailable")
         local statics = StaticFindObject("/Script/AkAudio.Default__AkGameplayStatics")
@@ -75,6 +80,7 @@ return function(helpers, log)
             assert(valid(sound) and valid(statics), "expired Wwise playback target")
             stopPlaying(previousId)
             args.location = pawn:K2_GetActorLocation()
+            if not previousId then log("Playing Immersive Mag sound") end
             local id = invoke(statics, "PostEventAtLocation", args, post)
             assert(type(id) == "number" and id > 0, "Wwise returned no playing ID")
             if not previousId then log("Immersive Mag loading sound active") end
@@ -98,7 +104,7 @@ return function(helpers, log)
         state.lastSoundCount = progress.text
         state.nextSoundAt = elapsed + 0.13
         local ok, err = pcall(function()
-            if not state.playSound then state.playSound, state.stopSound = audio.start() end
+            if not state.playSound then state.playSound, state.stopSound = audio.start(state.widget) end
             state.playingId = state.playSound(state.playingId)
         end)
         if not ok then

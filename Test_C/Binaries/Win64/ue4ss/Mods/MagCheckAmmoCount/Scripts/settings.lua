@@ -91,11 +91,18 @@ return function(directory, helpers, log)
                 if not valid(record.panel) then
                     panels[address] = nil
                 else
-                    if not record.row then
-                        record.row, record.switcher = makeRow(record.panel)
-                        record.selected = enabled
+                    if not record.row and not record.failed then
+                        local made, row, switcher = pcall(makeRow, record.panel)
+                        if made then
+                            record.row, record.switcher = row, switcher
+                            record.selected = enabled
+                        else
+                            -- Retrying would create another widget every few frames.
+                            record.failed = true
+                            log("Immersive Mag settings row: " .. tostring(row))
+                        end
                     end
-                    if valid(record.switcher) then
+                    if valid(record.row) and valid(record.switcher) then
                         -- GrenadeWheel may insert its section after our row was created.
                         local anchor = record.panel.ToggleStaminaAndHealth
                         local parent = valid(anchor) and anchor:GetParent()

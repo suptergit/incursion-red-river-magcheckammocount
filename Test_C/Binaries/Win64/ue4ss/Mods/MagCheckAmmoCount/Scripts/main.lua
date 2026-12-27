@@ -5,7 +5,9 @@ local widgetClass = "/Game/Blueprints/InventorySystem/Widgets/WeaponUI/W_ShowMag
 local path = widgetClass .. ":OnWeaponShowMagCapacity_Event"
 local active, hooked, registrationPending
 local function log(s) print("[MagCheckAmmoCount] " .. s .. "\n") end
-local immersiveEnabled = dofile(dir .. "settings.lua")(dir, helpers, log)
+-- Assigned at the end of this file, before anything runs in the game thread.
+local readImmersive
+local function immersiveEnabled() return readImmersive() end
 local audio = dofile(dir .. "audio.lua")(helpers, log)
 
 local function valid(obj)
@@ -48,9 +50,10 @@ local function place(widget, source, parent, original)
     widget:SetRenderTransform(source.RenderTransform)
 end
 
-local fillOrder
+-- Import for every overlay. Lua references do not keep a texture alive, and
+-- its address can be reused after garbage collection. The materials of the
+-- overlay hold the texture, so callers must drop it once the layers exist.
 local function getFillOrder(widget)
-    if fillOrder and fillOrder:IsValid() then return fillOrder end
     local library = StaticFindObject("/Script/Engine.Default__KismetRenderingLibrary")
     assert(library and library:IsValid(),"texture import library unavailable")
     requireValid(widget,"texture owner")
@@ -60,9 +63,10 @@ local function getFillOrder(widget)
     file:close()
     assert(header == "\137PNG\r\n\26\n","invalid fill texture header")
     log("Importing Immersive Mag texture")
+    local began = os.clock()
     local texture = library:ImportFileAsTexture2D(widget,path)
     assert(texture and texture:IsValid(),"immersive fill texture unavailable")
-    fillOrder = texture
+    log(("Immersive Mag texture imported (%.1f ms)"):format((os.clock()-began)*1000))
     return texture
 end
 
@@ -191,6 +195,7 @@ local function start(s)
             overlay(s,"bar",2.4,0)
         end
     end)
+    s.fillOrder = nil
     if not ok then
         for _, layer in ipairs({"bar","base","empty"}) do
             pcall(function() if valid(s[layer]) then s[layer]:RemoveFromParent() end end)
@@ -288,7 +293,9 @@ NotifyOnNewObject(widgetClass,function()
     schedule()
     return hooked == true
 end)
-schedule()
-log("1.3.2 loaded")
+log("1.3.3 loaded (local test)")
 
+-- Start game-thread work last. This file still runs on the loader thread.
+readImmersive = dofile(dir .. "settings.lua")(dir, helpers, log)
 dofile(dir .. "raid_loading.lua")(immersiveEnabled,is,getFillOrder,overlay,makeCountLabel,log)
+schedule()

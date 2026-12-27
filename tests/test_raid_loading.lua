@@ -58,7 +58,7 @@ dofile("Scripts/raid_loading.lua")(function() return enabled end,
         local layer={gain=gain,fill=starting,IsValid=valid,RemoveFromParent=function(self) self.removed=true end}
         layers[key]=layer
         record[key]=layer
-        record[key.."MID"]={SetScalarParameterValue=function(_,key,v)
+        record[key.."MID"]={IsValid=valid,SetScalarParameterValue=function(_,key,v)
             assert(key=="Percent")
             layer.fill=v
             changed=changed+1
@@ -193,4 +193,20 @@ tick()
 assert(layers.label.text=="30/30" and layers.empty.fill==0)
 hideFinal()
 assert(layers.label.removed and visibility==1)
+-- The game may remove the label or fill while the HUD is still showing.
+local expired = function() return false end
+function widget:GetShownOperation() return {MagIdentifier={ItemDefinition=definition}} end
+showing, visibility = true, 3
+rounds, ratio, value = 4, 0.2, 0.2
+tick()
+local oldLabel = layers.label
+oldLabel.IsValid, oldLabel.SetText = expired, function() error("expired label used") end
+rounds, ratio, value = 5, 0.25, 0.25
+tick()
+assert(layers.label~=oldLabel and layers.label.text=="5/20")
+local oldEmpty = layers.empty
+oldEmpty.IsValid = expired
+rounds, ratio, value = 6, 0.3, 0.3
+tick()
+assert(layers.empty~=oldEmpty and layers.label.text=="6/20" and opacity==0)
 print("Raid loading HUD count, direction and final round OK")

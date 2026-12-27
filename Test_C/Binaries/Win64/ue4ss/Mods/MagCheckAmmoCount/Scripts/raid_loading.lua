@@ -39,11 +39,12 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
         record.stock, record.opacity, record.lastFill = nil, nil, nil
         record.capacity, record.capacityKind, record.capacityVotes, record.lastDiagnosticRounds = nil, nil, nil, nil
         record.labelText, record.lastRounds, record.finalRounds = nil, nil, nil
-        record.activeHintVisibility = nil
+        record.activeHintVisibility, record.fillOrder = nil, nil
     end
 
     local function showCount(record, parent, rounds, capacity)
-        if not record.label then
+        if not valid(record.label) then
+            record.label, record.labelText = nil, nil
             local hint = record.widget.StopHintText
             if not valid(hint) then return end
             makeCountLabel(record,parent,hint.Font)
@@ -166,7 +167,8 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
 
     local function showFinalCount(record)
         local capacity = record.capacity
-        if not capacity or not record.lastRounds or not record.label or not ExecuteInGameThreadWithDelay then
+        if not capacity or not record.lastRounds or not valid(record.label)
+            or not valid(record.stock) or not valid(record.emptyMID) or not ExecuteInGameThreadWithDelay then
             return
         end
         local ok, rounds = pcall(readFinalRounds, record)
@@ -224,6 +226,7 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
         if record.stock and (not valid(record.stock) or record.stock:GetAddress() ~= source:GetAddress()) then
             clear(record)
         end
+        if record.stock and not (valid(record.empty) and valid(record.emptyMID)) then clear(record) end
         local native = source:GetDynamicMaterial()
         if not valid(native) then return end
         local fill = native:K2_GetScalarParameterValue(record.percent)
@@ -251,10 +254,11 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
             overlay(record, "background", 0, 1)
             overlay(record, "fill", 1, 1)
             overlay(record, "empty", 0, dark)
+            record.fillOrder = nil -- Only the materials may keep the texture.
             record.opacity = source:GetRenderOpacity()
             record.stock = source
             source:SetRenderOpacity(0)
-            log("Immersive Mag 1.3.2 raid loading HUD active")
+            log("Immersive Mag 1.3.3 raid loading HUD active")
         elseif fill ~= record.lastFill then
             -- Keep the remaining rounds anchored at the magazine lips.
             record.emptyMID:SetScalarParameterValue(record.percent,dark)

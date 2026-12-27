@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.3 (local test)
+
+- Import the Immersive Mag fill texture for each overlay instead of keeping it between mag checks, where the game could already have released it.
+- Start game-thread work only after all scripts are set up.
+- Rebuild the raid loading HUD if the game removed its label or fill.
+- Stop retrying if the Immersive Mag menu row cannot be created.
+- Play the counting sound at the player who owns the HUD.
+- Log the texture import time and each audio step for crash diagnosis.
+
 ## 1.3.2
 
 - Skip or cancel a mag check overlay if the HUD, clock, label or materials become invalid.

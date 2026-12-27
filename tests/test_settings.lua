@@ -86,3 +86,13 @@ assert(os.remove(tmp .. "/settings.ini"))
 assert(os.remove(tmp .. "/Scripts"))
 assert(os.remove(tmp))
 print("Immersive Mag defaults and saved preferences OK")
+
+-- A failing row must not be created again on every update.
+local attempts, messages = 0, 0
+function StaticFindObject()
+    return {IsValid=valid,Create=function() attempts=attempts+1; error("row failed") end}
+end
+dofile("Scripts/settings.lua")("/nonexistent/ImmersiveTest/Scripts/",{},function() messages=messages+1 end)
+for _=1,3 do update() end
+assert(attempts==1 and messages==1)
+print("Failed menu row is not retried OK")

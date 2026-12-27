@@ -21,7 +21,8 @@ local src=typed("Image",{Brush={ImageSize={X=48,Y=88}},Slot=typed("OverlaySlot",
     SetRenderOpacity=function(self,value) self.opacity=value end,
     GetDynamicMaterial=function(self) return {IsValid=valid,K2_GetScalarParameterValue=function(_,key)
         assert(key=="Percent"); return self.fill end} end})
-local w={IsValid=valid,Caliber={IsValid=valid,GetParent=function() return panel end},MagFill=src}
+local owned = 0
+local w={IsValid=valid,GetOwningPlayer=function() owned=owned+1; return package.loaded.UEHelpers.GetPlayerController() end,Caliber={IsValid=valid,GetParent=function() return panel end},MagFill=src}
 local function setup(self)
     return {IsValid=valid,SetScalarParameterValue=function(mid,key,value)
         assert(key=="Percent"); self.p=value; mid.p=value end,
@@ -136,6 +137,7 @@ for i=1,60 do step() end
 assert(label.text=="10/20" and #queue==0)
 print("HUD 1.4.1 simulation OK")
 
+local imports = 0
 local posted, stopped = 0, {}
 local pawn = {IsValid=valid, K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end}
 package.loaded.UEHelpers.GetPlayerController = function() return {IsValid=valid, Pawn=pawn} end
@@ -154,6 +156,7 @@ function StaticFindObject(path)
     if path:find("Default__KismetRenderingLibrary",1,true) then
         return {IsValid=valid,ImportFileAsTexture2D=function(_,owner,path)
             assert(owner==w and path:match("immersive%-fill%-order%.png$"))
+            imports = imports + 1
             return fillTexture
         end}
     end
@@ -195,6 +198,8 @@ check(false,0,0)
 check(true,0,20)
 for i=1,55 do step() end
 assert(posted==afterCompletion)
+-- Every overlay imports its own texture. None is kept between checks.
+assert(imports==3 and owned>0)
 print("Immersive Mag simulation OK")
 
 -- Record attempts even when the guarded callback catches Lua errors.
