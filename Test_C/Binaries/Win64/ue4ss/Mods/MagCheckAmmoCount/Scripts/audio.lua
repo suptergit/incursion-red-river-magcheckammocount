@@ -38,7 +38,7 @@ return function(helpers, log)
 
     local audio = {}
     function audio.start(widget)
-        log("Preparing Immersive Mag audio")
+        log("Preparing audio")
         -- In co-op the first controller can belong to another player.
         local controller = valid(widget) and widget:GetOwningPlayer()
         if not valid(controller) then controller = helpers.GetPlayerController() end
@@ -46,7 +46,7 @@ return function(helpers, log)
         assert(valid(pawn), "local pawn unavailable")
         local sound = StaticFindObject(asset)
         if not valid(sound) then
-            log("Loading Immersive Mag sound")
+            log("Loading magazine sound")
             sound = LoadAsset(asset)
         end
         if not valid(sound) then sound = StaticFindObject(asset) end
@@ -80,10 +80,10 @@ return function(helpers, log)
             assert(valid(sound) and valid(statics), "expired Wwise playback target")
             stopPlaying(previousId)
             args.location = pawn:K2_GetActorLocation()
-            if not previousId then log("Playing Immersive Mag sound") end
+            if not previousId then log("Playing magazine sound") end
             local id = invoke(statics, "PostEventAtLocation", args, post)
             assert(type(id) == "number" and id > 0, "Wwise returned no playing ID")
-            if not previousId then log("Immersive Mag loading sound active") end
+            if not previousId then log("Magazine sound active") end
             return id
         end, stopPlaying
     end
@@ -93,11 +93,11 @@ return function(helpers, log)
         local id = state.playingId
         state.playingId = nil
         local ok, err = pcall(state.stopSound, id)
-        if not ok then log("Immersive Mag audio stop: " .. tostring(err)) end
+        if not ok then log("Audio stop: " .. tostring(err)) end
     end
 
     function audio.tick(state, progress, elapsed)
-        if not state.immersive or state.soundFailed then return end
+        if state.soundFailed then return end
         if progress.done then audio.stop(state); return end
         if not progress.text or progress.text == state.lastSoundCount then return end
         if elapsed < (state.nextSoundAt or 0) then return end
@@ -110,7 +110,7 @@ return function(helpers, log)
         if not ok then
             state.soundFailed = true
             audio.stop(state)
-            log("Immersive Mag audio unavailable: " .. tostring(err))
+            log("Audio unavailable: " .. tostring(err))
         end
     end
     return audio

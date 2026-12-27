@@ -12,9 +12,7 @@ Hold your reload key (default **R**) to inspect the magazine. The grey fill show
 
 These three screenshots show the original release. The current build uses the updated magazine graphic from IRR 1.4.1.0.
 
-## Immersive Mag
-
-Find **Immersive Mag** under **Settings → Gameplay**, directly below the game's immersion settings. It is on by default and remembers your choice.
+## Features
 
 - During a mag check, grey shows the estimate immediately. White follows the magazine's curve from top to bottom. The game's loading sound plays during the count and stops when the check finishes or ends early.
 - In raids, the magazine HUD shows the exact round count and capacity while you add or remove rounds. A dash appears until the capacity can be determined. The curved fill grows downward while loading and recedes upward while unloading.

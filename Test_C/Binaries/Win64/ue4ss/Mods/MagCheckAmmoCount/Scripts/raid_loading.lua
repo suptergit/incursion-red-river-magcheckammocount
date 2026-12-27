@@ -1,4 +1,4 @@
-return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
+return function(isClass, getFillOrder, overlay, makeCountLabel, log)
     local classPath = "/Game/Blueprints/InventorySystem/Widgets/WeaponUI/W_ShowMagLoading.W_ShowMagLoading_C"
     local widgets = {}
     local finalDisplayMs = 400
@@ -119,13 +119,13 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
                 if (agreed or votes.count >= 2)
                     and (not record.capacity or votes.count > record.capacityVotes[record.capacity].count) then
                     record.capacity, record.capacityKind = capacity, "ratio"
-                    log(("Immersive Mag raid native count %d/%d"):format(rounds,capacity))
+                    log(("Raid native count %d/%d"):format(rounds,capacity))
                 end
             end
         end
         if not record.capacity and record.lastDiagnosticRounds ~= rounds then
             record.lastDiagnosticRounds = rounds
-            log(("Immersive Mag raid awaiting capacity: rounds=%d, native fill=%s, material fill=%s")
+            log(("Raid awaiting capacity: rounds=%d, native fill=%s, material fill=%s")
                 :format(rounds,tostring(ratio),tostring(stockFill)))
         end
         return rounds, record.capacity, ratio
@@ -196,7 +196,7 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
 
         record.emptyMID:SetScalarParameterValue(record.percent, 1-rounds/capacity)
         showCount(record, record.stock:GetParent(), rounds, capacity)
-        log(("Immersive Mag raid final count %d/%d"):format(rounds,capacity))
+        log(("Raid final count %d/%d"):format(rounds,capacity))
         ExecuteInGameThreadWithDelay(finalDisplayMs, function()
             if record.linger ~= token then return end
             local ok, resumed = pcall(function() return record.widget:IsShowingMagLoad() end)
@@ -238,7 +238,7 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
                 rounds, capacity, ratio = result, max, nativeRatio
             else
                 record.countFailed = true
-                log("Immersive Mag raid count unavailable: " .. tostring(result))
+                log("Raid count unavailable: " .. tostring(result))
             end
         end
         if rounds and capacity and rounds <= capacity then
@@ -258,7 +258,7 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
             record.opacity = source:GetRenderOpacity()
             record.stock = source
             source:SetRenderOpacity(0)
-            log("Immersive Mag 1.3.3 raid loading HUD active")
+            log("1.3.4 raid loading HUD active")
         elseif fill ~= record.lastFill then
             -- Keep the remaining rounds anchored at the magazine lips.
             record.emptyMID:SetScalarParameterValue(record.percent,dark)
@@ -274,7 +274,7 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
             else
                 if valid(record.label) then record.label:RemoveFromParent() end
                 record.label, record.countFailed = nil, true
-                log("Immersive Mag raid count unavailable: " .. tostring(err))
+                log("Raid count unavailable: " .. tostring(err))
             end
         end
 
@@ -285,7 +285,7 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
         if not ok then
             clear(record)
             record.failed = true
-            log("Immersive Mag raid loading HUD unavailable: " .. tostring(err))
+            log("Raid loading HUD unavailable: " .. tostring(err))
         end
     end
 
@@ -318,7 +318,6 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
     end
 
     local function updateAfterOperationEnd(context)
-        if not enabled() then return end
         local record = endingRecord(context)
         if record and record.widget:IsShowingMagLoad() == false then
             -- Restore the HUD before the engine renders the frame that ends the operation.
@@ -337,21 +336,20 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
                         pcall(captureFinalRounds, ...)
                     end, function(context)
                         local updated, err = pcall(updateAfterOperationEnd, context)
-                        if not updated then log("Immersive Mag raid end update: " .. tostring(err)) end
+                        if not updated then log("Raid end update: " .. tostring(err)) end
                     end)
                     if ok then hookCount = hookCount + 1 end
                 end
             end
         end
-        log(("Immersive Mag raid end hooks registered: %d"):format(hookCount))
+        log(("Raid end hooks registered: %d"):format(hookCount))
     end
 
     if not LoopInGameThreadAfterFrames then return end
     NotifyOnNewObject(classPath, remember)
     local initialized
     LoopInGameThreadAfterFrames(2,function()
-        local immersive = enabled()
-        if immersive and not initialized then
+        if not initialized then
             initialized = true
             hookOperationEnd()
             for _, widget in ipairs(FindAllOf("W_ShowMagLoading_C") or {}) do remember(widget) end
@@ -360,9 +358,6 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
             if not valid(record.widget) then
                 clear(record)
                 widgets[address] = nil
-            elseif not immersive then
-                if record.stock then clear(record) end
-                record.failed, record.countFailed = nil, nil
             elseif not record.failed then
                 record.percent = record.percent or FName("Percent")
                 refreshWidget(record)

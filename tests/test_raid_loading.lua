@@ -1,4 +1,4 @@
-local enabled, tick, notify = false
+local tick, notify
 local beforeEnd, afterEnd, hideFinal
 local visibility, hintVisibility = 3, 3
 local value, opacity = 0.3, 0.85
@@ -50,8 +50,7 @@ function FindAllOf(name) assert(name=="W_ShowMagLoading_C");return {widget} end
 function NotifyOnNewObject(_,fn) notify=fn end
 function LoopInGameThreadAfterFrames(_,fn) tick=fn end
 local texture={}
-dofile("Scripts/raid_loading.lua")(function() return enabled end,
-    function(obj,class) return obj==source and class=="Image" end,
+dofile("Scripts/raid_loading.lua")(function(obj,class) return obj==source and class=="Image" end,
     function(owner) assert(owner==widget);return texture end,
     function(record,key,gain,starting)
         assert(record.source==source and record.fillOrder==texture)
@@ -74,9 +73,6 @@ dofile("Scripts/raid_loading.lua")(function() return enabled end,
     function(message) assert(not message:find("unavailable",1,true),message) end)
 
 notify(widget)
-tick()
-assert(next(layers)==nil and opacity==0.85)
-enabled=true
 tick()
 assert(layers.fill.fill==1 and layers.empty.fill==0.7 and opacity==0 and layers.label.text=="3/10")
 rounds, ratio, value = 8, 0.3, 0.8 -- Material confirms the same capacity on a new count.
@@ -124,7 +120,7 @@ assert(layers.label.text=="1/–")
 value=0.05
 tick()
 assert(layers.label.text=="1/20")
-enabled=false
+showing=false
 tick()
 assert(opacity==0.85 and layers.fill.removed and layers.empty.removed and layers.background.removed and layers.label.removed)
 local function finish(mode, start, done)
@@ -135,7 +131,7 @@ local function finish(mode, start, done)
     afterEnd(context)
 end
 
-enabled, showing, visibility = true, true, 3
+showing, visibility = true, 3
 function widget:GetShownOperation() return {MagIdentifier={ItemDefinition=definition}} end
 rounds, ratio, value = 19, 0.95, 0.95
 tick()

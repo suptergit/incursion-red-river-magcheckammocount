@@ -39,11 +39,6 @@ function StaticConstructObject(kind)
     RemoveFromParent=function(self) self.removed=true end}
     if kind:find("TextBlock") then
         label=obj
-    elseif kind:find("ProgressBar") then
-        typed("ProgressBar",obj)
-        obj.WidgetStyle={BackgroundImage={},FillImage={}}
-        obj.SetPercent=function(self,p) self.p=p end
-        obj.SetFillColorAndOpacity=function(self,c) self.gain=c.R; if c.R<1 then base=self else bar=self end end
     else
         assert(kind:find("Image"))
         typed("Image",obj)
@@ -78,12 +73,6 @@ local function step()
 end
 local function arg(v) return {get=function() return v end} end
 local function check(on,n,b) hook(arg(w),arg(on),arg(n),arg(b)) end
-local immersive = false
-local nativeDofile = dofile
-function dofile(path)
-    if path:match("settings%.lua$") then return function() return function() return immersive end end end
-    return nativeDofile(path)
-end
 dofile("Scripts/main.lua")
 assert(not hook and #queue==1)
 step()
@@ -100,29 +89,29 @@ for _,n in ipairs({51,0,1,150}) do
     local fill = n==51 and 0.8 or n/b
     src.fill=fill
     check(true,n,b); step()
-    assert(base.gain < 1 and bar.gain > 1 and base.p==fill and bar.p==0)
+    -- Without the texture library the stock fill order is used.
+    assert(base.gain < 1 and bar.gain > 1 and base.p==1 and bar.p==1 and empty.p==1-fill and not bar.fillOrder)
     if previous then assert(previous.removed and oldBar.removed) end
-    assert(bar.BarFillStyle==0 and bar.BarFillType==6 and bar.BorderPadding.Y==0 and bar.WidgetStyle.FillImage.ResourceObject.p==fill)
     assert(bar.slot.h==0 and bar.slot.v==0 and bar.slot.padding==7)
-    for i=1,52 do step(); if i==22 and n==51 then assert(label.color<1 and bar.p>0 and bar.p<1) end end
-    assert(label.text==n.."/"..b and label.color==1 and bar.p==(fill > 0 and 1 or 0) and base.p==fill and #queue==0)
+    for i=1,52 do step(); if i==22 and n==51 then assert(label.color<1 and base.p<1 and base.p>empty.p) end end
+    assert(label.text==n.."/"..b and label.color==1 and bar.p==1 and base.p==1-fill and #queue==0)
     check(false,0,0)
     assert(not label.removed and not bar.removed and #queue==0)
 end
 -- The illuminated layer must advance between frames before the first digit.
 src.fill=0.6
 check(true,12,20)
-local previousFill = 0
+local previousFill = 1
 local framesBeforeFirstDigit = 0
 for i=1,52 do
     step()
-    assert(bar.p >= previousFill and bar.p <= 1)
-    if label.text == "" and bar.p > previousFill then
+    assert(base.p <= previousFill and base.p >= empty.p)
+    if label.text == "" and base.p < previousFill then
         framesBeforeFirstDigit = framesBeforeFirstDigit + 1
     end
-    previousFill = bar.p
+    previousFill = base.p
 end
-assert(framesBeforeFirstDigit >= 3 and label.text=="12/20" and bar.p==1 and bar.WidgetStyle.FillImage.ResourceObject.p==src.fill)
+assert(framesBeforeFirstDigit >= 3 and label.text=="12/20" and base.p==1-src.fill)
 check(false,0,0)
 
 check(true,51,60); step(); check(false,0,0); step()
@@ -178,7 +167,6 @@ function StaticFindObject(path)
 end
 w.MagFill=src
 src.fill=0.6
-immersive=true
 check(true,12,20)
 step()
 assert(base.p==1 and bar.p==1 and empty.p==0.4 and src.opacity==0)
@@ -200,7 +188,7 @@ for i=1,55 do step() end
 assert(posted==afterCompletion)
 -- Every overlay imports its own texture. None is kept between checks.
 assert(imports==3 and owned>0)
-print("Immersive Mag simulation OK")
+print("Curved fill and audio simulation OK")
 
 -- Record attempts even when the guarded callback catches Lua errors.
 local function invalid() return false end

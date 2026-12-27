@@ -14,7 +14,7 @@ Hold the reload key to see the exact round count during the original mag check. 
 
 **New in 1.3.2** — Added checks for unavailable HUD elements, audio objects and the magazine texture, plus diagnostic logging.
 
-**Immersive Mag** is on by default under **Settings → Gameplay**. Grey and white fill from top to bottom along the magazine's curve. The game's loading sound plays only during the mag check count. In raids, the loading HUD follows the same curve when you add or remove rounds, with a round count above the HUD. A dash appears until the magazine capacity is known. The final count stays briefly in place after the last round, without flickering. You can turn Immersive Mag off to use the previous display.
+Grey and white fill from top to bottom along the magazine's curve. The game's loading sound plays only during the mag check count. In raids, the loading HUD follows the same curve when you add or remove rounds, with a round count above the HUD. A dash appears until the magazine capacity is known. The final count stays briefly in place after the last round, without flickering.
 
 I've tweaked the mag check to work the way I'd like it to in the game. Hold the reload key (R by default) and you'll see the usual grey estimate right away. The white fill shows the counting progress, and the number turns white when the count is exact. It all happens in the time the original check takes.
 

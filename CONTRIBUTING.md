@@ -7,7 +7,6 @@ tests="$PWD/tests"
 cd Test_C/Binaries/Win64/ue4ss/Mods/MagCheckAmmoCount
 lua "$tests/test.lua"
 lua "$tests/test_hud.lua"
-lua "$tests/test_settings.lua"
 lua "$tests/test_raid_loading.lua"
 ```
 
