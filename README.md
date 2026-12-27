@@ -62,6 +62,7 @@ The updated HUD was tested in the safehouse on Linux with Steam Proton and UE4SS
 
 - **suptergit** — concept, in-game testing and screenshots.
 - **Codex (OpenAI)** — Lua development, tests and documentation.
+- **Claude (Anthropic)** — Lua development, tests and documentation for version 1.3.5.
 - **UE4SS contributors** — runtime and helpers. The upstream license ships with the **With UE4SS** package. [UE4SS 4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)
 
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
