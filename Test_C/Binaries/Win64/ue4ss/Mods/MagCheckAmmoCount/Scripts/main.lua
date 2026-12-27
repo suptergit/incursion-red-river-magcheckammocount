@@ -239,7 +239,7 @@ NotifyOnNewObject(widgetClass,function()
     schedule()
     return hooked == true
 end)
-log("1.3.5 loaded (local test)")
+log("1.3.5 loaded")
 
 -- Start game-thread work last. This file still runs on the loader thread.
 dofile(dir .. "raid_loading.lua")(is,getFillOrder,overlay,makeCountLabel,log)

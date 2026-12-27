@@ -15,22 +15,22 @@ These three screenshots show the original release. The current build uses the up
 ## Features
 
 - During a mag check, grey shows the estimate immediately. White follows the magazine's curve from top to bottom. The game's loading sound plays during the count and stops when the check finishes or ends early.
-- In raids, the magazine HUD shows the exact round count and capacity while you add or remove rounds. A dash appears until the capacity can be determined. The curved fill grows downward while loading and recedes upward while unloading.
+- In raids, the magazine HUD shows the exact round count and capacity while you add or remove rounds. A dash appears briefly until the first round moves. The curved fill grows downward while loading and recedes upward while unloading.
 
 ## Game compatibility
 
 | Mod release | Incursion Red River |
 | --- | --- |
-| Mag Check AmmoCount 1.3.2 | **1.4.1.0 and newer** |
+| Mag Check AmmoCount 1.3.5 | **1.4.1.0 and newer** |
 | Mag Check Reloaded 1.0 | **1.4.0.5** |
 
-Version 1.3.2 was tested in-game on IRR 1.4.1.1.
+Version 1.3.5 was tested in-game on IRR 1.4.1.1.
 
-Download [v1.3.2 for IRR 1.4.1.0 and newer](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.3.2) or [legacy v1.0 for IRR 1.4.0.5](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.0).
+Download [v1.3.5 for IRR 1.4.1.0 and newer](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.3.5) or [legacy v1.0 for IRR 1.4.0.5](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.0).
 
 ## Which ZIP should I download?
 
-Choose one of the two v1.3.2 packages.
+Choose one of the two v1.3.5 packages.
 
 - **Without UE4SS** — Use this with a mod manager or an existing UE4SS 4.0.0 setup. Install UE4SS 4.0.0 separately if needed.
 - **With UE4SS** — Use this for a manual installation that includes UE4SS 4.0.0.

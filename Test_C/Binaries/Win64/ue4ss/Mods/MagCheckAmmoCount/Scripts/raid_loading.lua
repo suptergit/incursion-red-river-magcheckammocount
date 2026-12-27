@@ -2,7 +2,6 @@ return function(isClass, getFillOrder, overlay, makeCountLabel, log)
     local classPath = "/Game/Blueprints/InventorySystem/Widgets/WeaponUI/W_ShowMagLoading.W_ShowMagLoading_C"
     local widgets = {}
     local finalDisplayMs = 400
-    local itemCapacityLogged
 
     local function valid(obj)
         return obj and obj:IsValid()
@@ -58,40 +57,6 @@ return function(isClass, getFillOrder, overlay, makeCountLabel, log)
         end
     end
 
-    local function capacityFromDefinition(item)
-        if not item then return end
-        local ok, capacity = pcall(function()
-            local definition = item.ItemDefinition
-            if valid(definition) then return definition:GetMagCapacity() end
-        end)
-        if ok and type(capacity) == "number" and capacity > 0 and capacity % 1 == 0 then
-            return capacity
-        end
-        return nil, tostring(capacity)
-    end
-
-    local function readExactCapacity(widget)
-        local ok, identifier = pcall(function() return widget:GetShownOperation().MagIdentifier end)
-        local operationError, itemError = identifier, nil
-        if ok then
-            local capacity, err = capacityFromDefinition(identifier)
-            if capacity then return capacity end
-            operationError = err
-        end
-        local tracked, item = pcall(function() return widget:GetTrackedItem() end)
-        itemError = item
-        if tracked then
-            local capacity, err = capacityFromDefinition(item)
-            if capacity then return capacity end
-            itemError = err
-        end
-        if not itemCapacityLogged then
-            itemCapacityLogged = true
-            log(("Raid item capacity not readable: operation=%s, item=%s")
-                :format(tostring(operationError),tostring(itemError)))
-        end
-    end
-
     -- While a round moves, the native fill is (rounds +/- round progress) / capacity.
     -- Two different samples must agree before the capacity is shown.
     local function capacityFromProgress(record, rounds, ratio)
@@ -120,12 +85,6 @@ return function(isClass, getFillOrder, overlay, makeCountLabel, log)
         if type(rounds) ~= "number" or rounds < 0 or rounds % 1 ~= 0 then return end
         if type(ratio) ~= "number" or ratio ~= ratio or ratio < 0 or ratio > 1 then ratio = nil end
 
-        if record.capacityKind ~= "item" then
-            local exactCapacity = readExactCapacity(record.widget)
-            if exactCapacity and exactCapacity >= rounds then
-                record.capacity, record.capacityKind = exactCapacity, "item"
-            end
-        end
         if record.capacityKind == "progress" and rounds > record.capacity then
             record.capacity, record.capacityKind = nil, nil
         end
@@ -138,8 +97,7 @@ return function(isClass, getFillOrder, overlay, makeCountLabel, log)
                 log(("Raid capacity %d from round progress at %d rounds"):format(capacity,rounds))
             end
         end
-        if record.capacityKind ~= "item" and record.capacityKind ~= "progress"
-            and not moving and rounds > 0 then
+        if record.capacityKind ~= "progress" and not moving and rounds > 0 then
             -- The getters and the material can update on different frames.
             -- Accumulate independent round counts instead of waiting for two
             -- adjacent snapshots to match.

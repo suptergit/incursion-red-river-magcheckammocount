@@ -99,17 +99,6 @@ showing=false
 tick()
 assert(opacity==0.85 and layers.fill.removed and layers.empty.removed and layers.background.removed and layers.label.removed)
 showing=true
-local definition={IsValid=valid, GetMagCapacity=function() return 20 end}
-function widget:GetShownOperation() return {MagIdentifier={ItemDefinition=definition}} end
-rounds, ratio, value = 0, 0, 0
-tick()
-assert(layers.label.text=="0/20" and layers.empty.fill==1)
-rounds, ratio, value = 1, 0, 0.3
-tick()
-assert(layers.label.text=="1/20" and math.abs(layers.empty.fill-0.95)<1e-9)
-showing=false
-tick()
-showing=true
 function widget:GetShownOperation() return {} end
 rounds, ratio, value = 0, 0, 0
 tick()
@@ -132,7 +121,6 @@ local function finish(mode, start, done)
 end
 
 showing, visibility = true, 3
-function widget:GetShownOperation() return {MagIdentifier={ItemDefinition=definition}} end
 rounds, ratio, value = 19, 0.95, 0.95
 tick()
 assert(layers.label.text=="19/20")
@@ -191,7 +179,6 @@ hideFinal()
 assert(layers.label.removed and visibility==1)
 -- The game may remove the label or fill while the HUD is still showing.
 local expired = function() return false end
-function widget:GetShownOperation() return {MagIdentifier={ItemDefinition=definition}} end
 showing, visibility = true, 3
 rounds, ratio, value = 4, 0.2, 0.2
 tick()
