@@ -254,7 +254,7 @@ return function(enabled, isClass, getFillOrder, overlay, makeCountLabel, log)
             record.opacity = source:GetRenderOpacity()
             record.stock = source
             source:SetRenderOpacity(0)
-            log("Immersive Mag 1.3.1 raid loading HUD active")
+            log("Immersive Mag 1.3.2 raid loading HUD active")
         elseif fill ~= record.lastFill then
             -- Keep the remaining rounds anchored at the magazine lips.
             record.emptyMID:SetScalarParameterValue(record.percent,dark)

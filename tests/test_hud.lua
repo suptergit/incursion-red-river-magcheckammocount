@@ -5,11 +5,11 @@ local function noop() end
 local function valid() return true end
 local function typed(kind,t)
     t.IsValid=valid
-    t.GetClass=function() return {GetFName=function() return {ToString=function() return kind end} end} end
+    t.GetClass=function() return {IsValid=valid,GetFName=function() return {ToString=function() return kind end} end} end
     return t
 end
 local root=typed("Overlay",{AddChildToOverlay=function(_,child)
-    child.slot={SetHorizontalAlignment=function(self,v) self.h=v end,
+    child.slot={IsValid=valid,SetHorizontalAlignment=function(self,v) self.h=v end,
         SetVerticalAlignment=function(self,v) self.v=v end,
         SetPadding=function(self,v) self.padding=v end}
     return child.slot
@@ -21,7 +21,7 @@ local src=typed("Image",{Brush={ImageSize={X=48,Y=88}},Slot=typed("OverlaySlot",
     SetRenderOpacity=function(self,value) self.opacity=value end,
     GetDynamicMaterial=function(self) return {IsValid=valid,K2_GetScalarParameterValue=function(_,key)
         assert(key=="Percent"); return self.fill end} end})
-local w={IsValid=valid,Caliber={GetParent=function() return panel end},MagFill=src}
+local w={IsValid=valid,Caliber={IsValid=valid,GetParent=function() return panel end},MagFill=src}
 local function setup(self)
     return {IsValid=valid,SetScalarParameterValue=function(mid,key,value)
         assert(key=="Percent"); self.p=value; mid.p=value end,
@@ -58,7 +58,7 @@ local classLoaded = false
 function StaticFindObject(p)
     if p:find("Event") then return classLoaded and {IsValid=valid} or nil end
     if p:find("M_UI_MagFill") then return {IsValid=valid} end
-    return p
+    return {IsValid=valid,find=function(_,token) return p:find(token) end}
 end
 function FName(s) return s end
 function FText(t) return t end
@@ -69,7 +69,7 @@ local arm
 function RegisterKeyBind(k,f) assert(k==Key.F8); arm=f end
 local newWidget
 function NotifyOnNewObject(_,f) newWidget=f end
-package.loaded.UEHelpers={GetGameplayStatics=function() return {GetRealTimeSeconds=function() return now end} end}
+package.loaded.UEHelpers={GetGameplayStatics=function() return {IsValid=valid,GetRealTimeSeconds=function() return now end} end}
 local function step()
     now=now+1/60
     local q=queue; queue={}
@@ -196,3 +196,60 @@ check(true,0,20)
 for i=1,55 do step() end
 assert(posted==afterCompletion)
 print("Immersive Mag simulation OK")
+
+-- Record attempts even when the guarded callback catches Lua errors.
+local function invalid() return false end
+local accesses = 0
+local function expire(obj, method)
+    local original = obj[method]
+    obj.IsValid = invalid
+    obj[method] = function(...)
+        accesses = accesses + 1
+        return original(...)
+    end
+    return function()
+        obj.IsValid, obj[method] = valid, original
+    end
+end
+local getClock = package.loaded.UEHelpers.GetGameplayStatics
+local clock = getClock()
+package.loaded.UEHelpers.GetGameplayStatics = function() return clock end
+local read = clock.GetRealTimeSeconds
+clock.GetRealTimeSeconds = function(self, widget)
+    if not widget:IsValid() then accesses = accesses + 1 end
+    return read(self)
+end
+w.IsValid = invalid
+check(true,12,20)
+assert(#queue==0 and accesses==0)
+w.IsValid = valid
+local restore = expire(clock,"GetRealTimeSeconds")
+check(true,12,20)
+assert(#queue==0 and accesses==0)
+restore()
+restore = expire(w.Caliber,"GetParent")
+check(true,12,20); step()
+assert(#queue==0 and accesses==0)
+restore()
+check(true,12,20); step()
+restore = expire(label,"SetText")
+for i=1,28 do step() end
+assert(#queue==0 and accesses==0 and src.opacity==0.9)
+restore()
+check(true,12,20)
+for i=1,28 do step() end
+assert(not stopped[posted])
+restore = expire(sound,"ExecuteAction")
+check(false,0,0); step()
+assert(accesses==0 and #queue==0 and src.opacity==0.9)
+restore()
+check(true,12,20)
+for i=1,28 do step() end
+restore = expire(pawn,"K2_GetActorLocation")
+for i=1,28 do step() end
+assert(accesses==0 and label.text=="12/20" and stopped[posted])
+restore()
+check(true,12,20)
+for i=1,55 do step() end
+assert(label.text=="12/20" and stopped[posted] and #queue==0)
+print("Invalid HUD, clock, label, Wwise event and pawn recovery OK")

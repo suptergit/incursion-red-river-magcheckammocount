@@ -38,6 +38,7 @@ return function(helpers, log)
 
     local audio = {}
     function audio.start()
+        log("Preparing Immersive Mag audio")
         local controller = helpers.GetPlayerController()
         local pawn = valid(controller) and controller.Pawn
         assert(valid(pawn), "local pawn unavailable")
@@ -62,11 +63,16 @@ return function(helpers, log)
         }
         local function stopPlaying(id)
             if not id then return end
+            assert(valid(sound) and valid(stopObject), "expired Wwise stop target")
+            if stopMethod == "ExecuteActionOnEvent" then
+                assert(valid(pawn), "expired Wwise actor")
+            end
             args.playingid = id
             invoke(stopObject, stopMethod, args, stop)
         end
         return function(previousId)
-            if not valid(pawn) then return end
+            assert(valid(pawn), "expired playback pawn")
+            assert(valid(sound) and valid(statics), "expired Wwise playback target")
             stopPlaying(previousId)
             args.location = pawn:K2_GetActorLocation()
             local id = invoke(statics, "PostEventAtLocation", args, post)

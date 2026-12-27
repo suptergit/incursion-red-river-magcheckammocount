@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2 (local test)
+
+- Skip or cancel a mag check overlay if the HUD, clock, label or materials become invalid.
+- Check Wwise objects before playback and stop calls. Keep counting if audio is unavailable.
+- Check the fill texture header before import and log texture and audio setup for crash diagnosis.
+
 ## 1.3.1
 
 - Shows the final round count and magazine fill when loading or unloading finishes in a raid.

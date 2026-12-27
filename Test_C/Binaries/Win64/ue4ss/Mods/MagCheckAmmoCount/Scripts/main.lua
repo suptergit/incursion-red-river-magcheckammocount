@@ -8,6 +8,14 @@ local function log(s) print("[MagCheckAmmoCount] " .. s .. "\n") end
 local immersiveEnabled = dofile(dir .. "settings.lua")(dir, helpers, log)
 local audio = dofile(dir .. "audio.lua")(helpers, log)
 
+local function valid(obj)
+    return obj and obj:IsValid()
+end
+local function requireValid(obj, name)
+    assert(valid(obj), "invalid " .. name)
+    return obj
+end
+
 local function clear()
     local old = active
     active = nil
@@ -23,14 +31,16 @@ local function clear()
     end
 end
 local function make(s, kind)
-    return StaticConstructObject(StaticFindObject("/Script/UMG." .. kind), s.widget)
+    local class = requireValid(StaticFindObject("/Script/UMG." .. kind), kind .. " class")
+    return requireValid(StaticConstructObject(class, requireValid(s.widget,"HUD")), kind)
 end
 local function is(obj, name)
-    return obj and obj:IsValid() and obj:GetClass():GetFName():ToString()==name
+    local class = valid(obj) and obj:GetClass()
+    return valid(class) and class:GetFName():ToString()==name
 end
 
 local function place(widget, source, parent, original)
-    local slot = parent:AddChildToOverlay(widget)
+    local slot = requireValid(parent:AddChildToOverlay(widget),"fill slot")
     slot:SetPadding(original.Padding)
     slot:SetHorizontalAlignment(original.HorizontalAlignment)
     slot:SetVerticalAlignment(original.VerticalAlignment)
@@ -43,7 +53,14 @@ local function getFillOrder(widget)
     if fillOrder and fillOrder:IsValid() then return fillOrder end
     local library = StaticFindObject("/Script/Engine.Default__KismetRenderingLibrary")
     assert(library and library:IsValid(),"texture import library unavailable")
-    local texture = library:ImportFileAsTexture2D(widget,dir .. "immersive-fill-order.png")
+    requireValid(widget,"texture owner")
+    local path = dir .. "immersive-fill-order.png"
+    local file = assert(io.open(path,"rb"),"fill texture missing")
+    local header = file:read(8)
+    file:close()
+    assert(header == "\137PNG\r\n\26\n","invalid fill texture header")
+    log("Importing Immersive Mag texture")
+    local texture = library:ImportFileAsTexture2D(widget,path)
     assert(texture and texture:IsValid(),"immersive fill texture unavailable")
     fillOrder = texture
     return texture
@@ -67,7 +84,7 @@ local function overlay(s,key,gain,initialFill)
     local mid = image:GetDynamicMaterial()
     assert(mid and mid:IsValid(),"no dynamic material")
     if s.fillOrder then
-        mid:SetTextureParameterValue(FName("FillOrder"),s.fillOrder)
+        mid:SetTextureParameterValue(FName("FillOrder"),requireValid(s.fillOrder,"fill texture"))
     end
     mid:SetScalarParameterValue(s.percent,initialFill)
     s[key] = image
@@ -76,7 +93,7 @@ local function overlay(s,key,gain,initialFill)
 end
 
 local function reveal(s, key, gain, materialFill, direction, shown)
-    local src = s.widget.MagFill
+    local src = requireValid(s.widget.MagFill,"mask source")
     local parent = src:GetParent()
     local original = src.Slot
     assert(is(parent,"Overlay") and is(original,"OverlaySlot"),"unexpected fill layout")
@@ -115,7 +132,7 @@ local function makeCountLabel(s,root,font)
     label:SetShadowOffset({X=1,Y=1})
     label:SetText(FText(""))
     label:SetVisibility(3)
-    local slot = root:AddChildToOverlay(label)
+    local slot = requireValid(requireValid(root,"label parent"):AddChildToOverlay(label),"label slot")
     slot:SetHorizontalAlignment(2)
     slot:SetVerticalAlignment(1)
     label:SetRenderTranslation({X=0,Y=-30})
@@ -124,7 +141,8 @@ end
 
 local function start(s)
     local w = s.widget
-    local root = w.Caliber:GetParent()
+    local caliber = requireValid(w.Caliber,"Caliber")
+    local root = caliber:GetParent()
     for i=1,5 do
         if is(root,"Overlay") then break end
         assert(root and root:IsValid(),"no HUD parent")
@@ -132,7 +150,7 @@ local function start(s)
     end
     assert(is(root,"Overlay"),"HUD overlay unavailable")
     log("Creating count label")
-    makeCountLabel(s,root,w.Caliber.Font)
+    makeCountLabel(s,root,caliber.Font)
     local ok, err = pcall(function()
         local src = w.MagFill
         assert(is(src,"Image"),"missing MagFill")
@@ -174,24 +192,26 @@ local function start(s)
         end
     end)
     if not ok then
-        pcall(function() s.bar:RemoveFromParent() end)
-        pcall(function() s.base:RemoveFromParent() end)
-        pcall(function() s.empty:RemoveFromParent() end)
+        for _, layer in ipairs({"bar","base","empty"}) do
+            pcall(function() if valid(s[layer]) then s[layer]:RemoveFromParent() end end)
+        end
         s.bar,s.base,s.empty=nil,nil,nil
         if s.stockFill then
-            pcall(function() s.stockFill:SetRenderOpacity(s.stockOpacity) end)
+            pcall(function() if valid(s.stockFill) then s.stockFill:SetRenderOpacity(s.stockOpacity) end end)
             s.stockFill = nil
         end
         log("Text only: " .. tostring(err))
     end
 end
 local function update(s)
-    if not s.widget:IsValid() then clear(); return end
+    requireValid(s.widget,"HUD during count")
+    requireValid(s.clock,"game clock during count")
     local elapsed = s.clock:GetRealTimeSeconds(s.widget) - s.time
     if elapsed > 3 then clear(); return end
     local f = frame(elapsed,true,s.n,s.max,0.78)
     if not f then clear(); return end
     if not s.label then start(s) end
+    requireValid(s.label,"count label")
     if f.text and s.text ~= f.text then
         local c = f.done and 1 or 0.43
         s.label:SetColorAndOpacity({ColorUseRule=0,SpecifiedColor={R=c,G=c,B=c,A=1}})
@@ -200,7 +220,10 @@ local function update(s)
     end
     if s.bar then
         local progress = f.done and 1 or f.whiteFill / f.baseFill
-        if not s.baseMID:IsValid() or not s.barMID:IsValid() then clear(); return end
+        requireValid(s.baseMID,"base material")
+        requireValid(s.barMID,"bar material")
+        requireValid(s.bar,"count bar")
+        if s.immersive then requireValid(s.stockFill,"original fill") end
         if s.immersive then
             s.baseMID:SetScalarParameterValue(s.percent,1-s.fill*progress)
         elseif s.masked then
@@ -227,7 +250,8 @@ local function event(ctx,trigger,n,max)
     clear()
     local w, a, b = ctx:get(), n:get(), max:get()
     if b <= 0 or a < 0 or a > b then return end
-    local clock = helpers.GetGameplayStatics()
+    requireValid(w,"HUD on open")
+    local clock = requireValid(helpers.GetGameplayStatics(),"game clock")
     active = {widget=w,n=a,max=b,clock=clock,time=clock:GetRealTimeSeconds(w),immersive=immersiveEnabled()}
     -- Wait until the game has set up the material and finished its event.
     local pending = active
@@ -265,6 +289,6 @@ NotifyOnNewObject(widgetClass,function()
     return hooked == true
 end)
 schedule()
-log("1.3.1 loaded")
+log("1.3.2 loaded (local test)")
 
 dofile(dir .. "raid_loading.lua")(immersiveEnabled,is,getFillOrder,overlay,makeCountLabel,log)
