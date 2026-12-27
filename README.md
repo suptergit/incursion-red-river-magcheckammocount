@@ -23,16 +23,16 @@ Find **Immersive Mag** under **Settings → Gameplay**, directly below the game'
 
 | Mod release | Incursion Red River |
 | --- | --- |
-| Mag Check AmmoCount 1.3.1 | **1.4.1.0 and newer** |
+| Mag Check AmmoCount 1.3.2 | **1.4.1.0 and newer** |
 | Mag Check Reloaded 1.0 | **1.4.0.5** |
 
-Version 1.3.1 was tested in-game on IRR 1.4.1.1.
+Version 1.3.2 was tested in-game on IRR 1.4.1.1.
 
-Download [v1.3.1 for IRR 1.4.1.0 and newer](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.3.1) or [legacy v1.0 for IRR 1.4.0.5](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.0).
+Download [v1.3.2 for IRR 1.4.1.0 and newer](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.3.2) or [legacy v1.0 for IRR 1.4.0.5](https://github.com/suptergit/incursion-red-river-magcheckammocount/releases/tag/v1.0).
 
 ## Which ZIP should I download?
 
-Choose one of the two v1.3.1 packages.
+Choose one of the two v1.3.2 packages.
 
 - **Without UE4SS** — Use this with a mod manager or an existing UE4SS 4.0.0 setup. Install UE4SS 4.0.0 separately if needed.
 - **With UE4SS** — Use this for a manual installation that includes UE4SS 4.0.0.

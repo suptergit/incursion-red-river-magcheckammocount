@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.2 (local test)
+## 1.3.2
 
 - Skip or cancel a mag check overlay if the HUD, clock, label or materials become invalid.
 - Check Wwise objects before playback and stop calls. Keep counting if audio is unavailable.
